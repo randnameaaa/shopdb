@@ -4,31 +4,46 @@
 > 题目四 · 方向 B：商品与库存管理 + 自然语言语义搜索
 > 小组成员：×××、×××
 
-面向小型商店 / 仓库的进销存系统：商品、供应商、库存与出入库走标准 SQL 与事务；
-在商品数据上增加向量列，实现"用大白话说需求就能找到货"，检索结果直接带出价格与库存。
+面向小型商店 / 仓库的进销存系统：商品、供应商、库存与出入库走标准 SQL 与事务，
+后续在商品数据上增加向量列，实现"用大白话说需求就能找到货"。
 
 ---
 
-## 一、能做什么
+## 一、现在能做什么
 
-### 业务功能
+### 已实现（Web 应用，可在浏览器操作）
 
-| 模块 | 能力 |
-| --- | --- |
-| 商品与分类 | 商品档案（名称、卖点、规格、图片）、多级分类、价格与上下架状态、按名称/类别/价格区间查询 |
-| 供应商与供货 | 供应商档案、供货关系（供货价、起订量、周期）、同一商品多家供货比价 |
-| 库存与出入库 | 采购入库、销售出库、退货；每次变动写流水；库存不足与重复单号拦截 |
-| 统计与预警 | 库存汇总、出入库汇总、低库存提醒、按类别/供应商统计 |
-| 权限 | 管理员 / 仓库操作员 / 查询用户，三种角色可执行的操作与可读数据不同 |
+| 模块 | 能力 | 谁能用 |
+| --- | --- | --- |
+| 登录 | 账号密码登录、会话、退出；密码 PBKDF2 加盐存储 | 全部 |
+| 概览 | 商品数 / 在售数 / 库存总量 / 低库存数 / 近 7 天单据；库存预警与最近单据 | 全部 |
+| 商品 | 列表（关键词、分类、状态、只看低库存筛选）、详情、新增、编辑、上下架 | 管理员可写，其余只读 |
+| 库存 | 库存列表（按低库存排序）、总量统计 | 全部 |
+| 出入库 | 入库 / 出库表单，**扣减库存 + 写单据在同一事务**，库存不足整体回滚 | 管理员、仓库操作员 |
+| 单据 | 单据列表、明细查看 | 管理员、仓库操作员 |
+| 供应商 | 列表、新增、启用/停用、供货商品数 | 管理员可写 |
+| 统计 | 分类库存、供应商供货、低库存预警、近 7 天出入库 | 全部 |
+| 用户 | 用户与角色列表 | 仅管理员 |
 
-### 智能功能
+### 演示账号
 
-- 输入自然语言（如"适合宿舍使用的便携小台灯"）→ 向量检索 Top-K
-- 检索前先按业务条件过滤（在售、有货、价格区间、分类）
-- 结果回表，带出价格、库存、供应商
-- 下架 / 删除即不可见；Embedding 服务不可用时降级为全文检索
+| 用户名 | 密码 | 角色 | 能看到 |
+| --- | --- | --- | --- |
+| `admin` | `admin123` | 管理员 | 全部功能 |
+| `wh01` | `wh123456` | 仓库操作员 | 出入库、库存、单据；不能改商品和价格、看不到用户 |
+| `viewer` | `guest123` | 查询用户 | 只看商品与库存统计，**看不到成本、看不到单据** |
 
-> 详细设计见 [`docs/`](docs) 与中期 PPT（[`ppt/`](ppt)）。
+### 权限是在服务端拦的
+
+- 页面入口：路由依赖 `require("admin")` 等，未登录 303 跳登录，越权返回 **403**；
+- 数据入口：viewer 查询商品时 SQL 不返回成本字段，单据接口直接 403；
+- 前端只是"少显示按钮"，不是权限本身。
+
+### 还没做
+
+- 智能检索（自然语言找货、向量 Top-K）——阶段三后半段
+- 商品图片上传、盘点、退货单
+- 测试用例与实验报告
 
 ---
 
@@ -36,11 +51,11 @@
 
 | 层 | 选型 |
 | --- | --- |
-| 数据库 | SeekDB 1.4（单机服务器模式，Docker 部署在 Ubuntu 云服务器） |
-| 数据库访问 | Python + `pymysql`（SQL 与事务）、`pyseekdb`（向量 / Collection） |
-| 后端 | FastAPI（阶段三开始实现） |
-| 前端 | Jinja2 模板 + Bootstrap（阶段三开始实现） |
-| Embedding | text-embedding-v3 / bge-m3（1024 维），失败降级全文检索 |
+| 数据库 | SeekDB 1.4（Docker 部署在 Ubuntu 云服务器，MySQL 协议 2881） |
+| 访问 | Python 3.12 + `pymysql`（原生 SQL + 事务，不藏 SQL） |
+| 后端 | FastAPI + Starlette Session（cookie 会话） |
+| 前端 | Jinja2 模板 + 手写 CSS（无 CDN 依赖，离线可用） |
+| 部署 | systemd 服务 + uvicorn，端口 8000 |
 
 ---
 
@@ -48,115 +63,125 @@
 
 ```text
 shopdb/
-├── README.md                  ← 你在这里
-├── requirements.txt
-├── .env.example               ← 环境变量模板，复制成 .env 后填自己的
-├── .gitignore
-├── app/                       ← 业务系统（阶段三）：FastAPI + 页面
-├── sql/                       ← 建表、种子数据、常用查询
-├── scripts/                   ← 阶段一：SeekDB 基础验证脚本
-│   ├── common.py              ← 连接封装（嵌入式 / 服务器模式自动切换）
-│   ├── 00_env_check.py        ← 环境自检
-│   ├── 01_sql_basics.py       ← 建表 / 增删改查 / JOIN / 聚合 / 事务
-│   ├── 02_vector_search.py    ← 向量列 / HNSW / Top-K / 过滤
-│   └── 03_collection_api.py   ← pyseekdb Collection API
-├── tools/                     ← 运维小工具
-│   ├── 远程SQL控制台.py        ← 不装 MySQL 客户端也能查库
-│   └── 远程连接测试.py         ← 5 步连通性自检
-├── deploy/                    ← SeekDB 部署脚本
-│   ├── deploy_seekdb_docker.sh
-│   ├── start_seekdb_server.ps1
-│   └── 启动seekdb服务器.bat
-├── docs/                      ← 文档
-│   ├── 阶段一-SeekDB入门.md
-│   └── 云服务器部署.md
-└── ppt/                       ← 中期检查材料
-    └── 中期检查.pptx
+├── app/                        ← Web 应用
+│   ├── main.py                 ← 入口、登录、概览、异常处理
+│   ├── config.py / db.py       ← 配置与连接、事务上下文
+│   ├── auth.py                 ← 密码哈希、角色依赖
+│   ├── render.py               ← 模板与 flash
+│   ├── errors.py               ← BusinessError
+│   ├── routers/                ← products / stock / stats / admin
+│   ├── services/stock_service.py  ← 出入库事务（核心）
+│   ├── templates/              ← 12 个 Jinja2 页面
+│   └── static/style.css
+├── sql/
+│   ├── schema.sql              ← 8 张表：用户/分类/供应商/商品/供货/库存/单据/明细
+│   └── seed.sql                ← 3 个账号、5 类、5 供应商、20 商品、6 张单据
+├── scripts/                    ← 阶段一：SeekDB 基础验证脚本
+├── tools/                      ← SQL 控制台、连通性自检
+├── deploy/                     ← Docker/本地启动 + Web 部署脚本
+├── docs/                       ← 阶段一说明、云部署说明、Git 速查
+└── ppt/                        ← 中期检查
 ```
 
 ---
 
-## 四、快速开始
+## 四、本地运行
 
 ```bash
-git clone <你的仓库地址>
+git clone <仓库地址>
 cd shopdb
-
 python -m venv .venv
-# Windows
-.venv\Scripts\activate
-# macOS / Linux
-source .venv/bin/activate
+.venv\Scripts\activate          # Windows
+pip install -r requirements.txt -r requirements-web.txt
 
-pip install -r requirements.txt
+cp .env.example .env             # 填数据库地址和密码
+python tools/远程SQL控制台.py -f sql/schema.sql   # 建库建表
+python tools/远程SQL控制台.py -f sql/seed.sql     # 导入测试数据
+
+uvicorn app.main:app --reload --port 8000
 ```
 
-配置连接信息（**不要提交 `.env`**）：
+打开 http://127.0.0.1:8000 ，用上表账号登录。
+
+---
+
+## 五、部署到云服务器
 
 ```bash
-cp .env.example .env
-# 编辑 .env，填服务器 IP、端口、密码
+# 本地执行（需要 paramiko）
+pip install paramiko
+DEPLOY_HOST=1.2.3.4 DEPLOY_USER=ubuntu DEPLOY_PASSWORD=*** DB_PASSWORD=*** \
+  python deploy/deploy_web.py
 ```
 
-自检：
+脚本会：打包上传 → 建 venv → 装依赖 → 写 `.env`（600）→ 注册 `shopdb` systemd 服务 → 健康检查。
+
+**需要在云安全组放行 TCP 8000**（以及数据库的 2881，如果从本机直连）。
+
+常用运维：
 
 ```bash
-python scripts/00_env_check.py
-```
-
-看到 `[通过] 环境自检完成` 就说明连上了。之后可以逐个跑 `scripts/` 下的脚本。
-
-查库：
-
-```bash
-python tools/远程SQL控制台.py
+sudo systemctl status shopdb
+sudo journalctl -u shopdb -n 50      # 或 tail -f /var/log/shopdb.log
+sudo systemctl restart shopdb
 ```
 
 ---
 
-## 五、环境变量
+## 六、环境变量
 
 | 变量 | 说明 | 默认 |
 | --- | --- | --- |
-| `SEEKDB_BACKEND` | `embedded` / `server` / 留空自动 | 自动 |
-| `SEEKDB_HOST` | 服务器地址 | `127.0.0.1` |
-| `SEEKDB_PORT` | 端口 | `2881` |
-| `SEEKDB_USER` | 用户名（不带 @租户） | `root` |
-| `SEEKDB_TENANT` | 租户 | `sys` |
-| `SEEKDB_PASSWORD` | 密码 | 空 |
-| `SEEKDB_DIR` | 嵌入式数据目录 | `scripts/data/seekdb` |
+| `SEEKDB_HOST` / `SEEKDB_PORT` | 数据库地址端口 | `127.0.0.1` / `2881` |
+| `SEEKDB_USER` / `SEEKDB_TENANT` | 用户名与租户（拼成 `root@sys`） | `root` / `sys` |
+| `SEEKDB_PASSWORD` | 数据库密码 | 空 |
+| `SEEKDB_DATABASE` | 业务库名 | `shopdb` |
+| `APP_SECRET_KEY` | 会话签名密钥，生产必须改 | dev 值 |
 
-> 代码里统一从环境变量读，不硬编码任何密码。`scripts/common.py` 会自动加载仓库根目录的 `.env`。
+`.env` 已被 `.gitignore` 忽略，不会进仓库。
 
 ---
 
-## 六、进度
+## 七、关键设计：出库为什么不会超卖
+
+```text
+BEGIN
+  SELECT ... FROM product p LEFT JOIN stock s ... WHERE p.product_id = ? FOR UPDATE
+  -- 行锁住这条库存，别的事务只能等
+  校验 s.qty >= 出库数量，不够就抛错 → 整个事务回滚
+  UPDATE stock SET qty = qty - ?
+  INSERT stock_order / stock_order_item
+COMMIT
+```
+
+再加数据库层 `CHECK (qty >= 0)` 双保险；单号 `UNIQUE(order_no)` 防重复提交。
+
+---
+
+## 八、进度
 
 | 阶段 | 内容 | 状态 |
 | --- | --- | --- |
 | 阶段一 | 实验 0：环境、SQL、向量检索 | ✅ 完成 |
 | 阶段二 | 实验 3：中文语义查询 | ⏳ 进行中 |
-| 阶段三 | 业务系统：库表 → 后端 → 前端 → 联调 | ⬜ 未开始 |
+| 阶段三 | 业务系统（库表 / 后端 / 前端 / 权限 / 异常） | ✅ 基础版完成 |
+| 阶段三 | 智能检索（语义找货 + 混合检索） | ⬜ 未开始 |
 | 收尾 | 测试用例、实验报告、录屏 | ⬜ 未开始 |
 
 ---
 
-## 七、协作约定
+## 九、协作约定
 
-1. **分支**：`main` 保持可运行；每人开 `feature/xxx`（如 `feature/product-api`），完成后提 PR，另一人 review 再合并。
+1. **分支**：`main` 保持可运行；每人开 `feature/xxx`，提 PR，另一人 review 后合并。
 2. **提交信息**：`feat: 商品列表接口`、`fix: 出库库存校验`、`docs: 补部署说明`。
-3. **不要提交**：`.venv/`、`data/`、`.env`、任何含密码的文件（`.gitignore` 已覆盖）。
-4. **建表 SQL 变更**：改 `sql/schema.sql` 后，同步在 PR 描述里写清楚，另一人重新导库验证。
-5. **依赖变更**：改了 `requirements.txt` 要在群里说一声。
+3. **不要提交**：`.venv/`、`data/`、`.env`、任何含密码的文件。
+4. **改表结构**：改 `sql/schema.sql` 后，PR 里写清楚，另一人重新导库验证。
+5. **改依赖**：`requirements.txt`（脚本）与 `requirements-web.txt`（Web）分开，改完群里说一声。
 
 ---
 
-## 八、安全提醒
+## 十、安全提醒
 
-- 仓库里**不存放任何凭据**。数据库地址、账号、密码只放在本机 `.env`。
-- 如果之前把密码写在聊天记录、文档或截图里，建议在服务器上改一次密码：
-  ```bash
-  sudo docker exec -it seekdb mysql -h127.0.0.1 -uroot -P2881 -p'旧密码' \
-    -e "ALTER USER 'root'@'%' IDENTIFIED BY '新密码';"
-  ```
-- 公网暴露的 2881 端口，安全组来源尽量限制为自己的 IP。
+- 仓库不存放凭据，数据库地址与密码只在本机 `.env`。
+- 公网 2881 / 8000 端口，安全组来源尽量限制为自己的 IP。
+- 演示账号密码是明文写在 `seed.sql` 里的，仅用于课程演示，**不要用于真实业务**。

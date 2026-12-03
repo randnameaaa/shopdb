@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}用户{% endblock %}
+{% block content %}
+<h1>用户</h1>
+<p class="sub">仅管理员可见。密码为 PBKDF2 加盐存储，不显示原文</p>
+
+<div class="card" style="padding:0;overflow:hidden">
+<table>
+  <thead><tr><th>ID</th><th>用户名</th><th>姓名</th><th>角色</th><th>状态</th><th>创建时间</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td>{{ r.user_id }}</td>
+      <td>{{ r.username }}</td>
+      <td>{{ r.real_name }}</td>
+      <td>
+        {% if r.role == 'admin' %}<span class="badge in">管理员</span>
+        {% elif r.role == 'operator' %}<span class="badge out">仓库操作员</span>
+        {% else %}<span class="badge off">查询用户</span>{% endif %}
+      </td>
+      <td>{{ r.status }}</td>
+      <td class="sku">{{ r.created_at|dt }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

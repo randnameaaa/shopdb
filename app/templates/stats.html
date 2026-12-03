@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}统计{% endblock %}
+{% block content %}
+<h1>统计与预警</h1>
+<p class="sub">分类库存、低库存清单、供应商供货、近 7 天出入库</p>
+
+<div class="stats">
+  {% for r in recent %}
+  <div class="stat">
+    <b>{{ r.qty }}</b>
+    <span>{{ '入库' if r.type in ('in','return') else '出库' }}数量（{{ r.cnt }} 单）</span>
+  </div>
+  {% endfor %}
+  <div class="stat warn"><b>{{ low_stock|length }}</b><span>低于安全库存</span></div>
+</div>
+
+<div class="grid2" style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+  <div class="card">
+    <h2>分类库存</h2>
+    <table>
+      <thead><tr><th>分类</th><th class="num">商品数</th><th class="num">库存量</th><th class="num">均价</th></tr></thead>
+      <tbody>
+      {% for r in by_cat %}
+        <tr><td>{{ r.cat_name }}</td><td class="num">{{ r.kinds }}</td>
+            <td class="num">{{ r.qty }}</td><td class="num">￥{{ r.avg_price|money }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>供应商供货</h2>
+    <table>
+      <thead><tr><th>供应商</th><th class="num">供货商品数</th><th class="num">平均供货价</th></tr></thead>
+      <tbody>
+      {% for r in by_supplier %}
+        <tr><td>{{ r.name }}</td><td class="num">{{ r.kinds }}</td>
+            <td class="num">￥{{ r.avg_price|money }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden">
+  <div style="padding:16px 20px 8px"><h2>低库存预警</h2></div>
+  <table>
+    <thead><tr><th>商品</th><th>SKU</th><th class="num">现有</th><th class="num">安全库存</th><th class="num">缺口</th></tr></thead>
+    <tbody>
+    {% for r in low_stock %}
+      <tr>
+        <td>{{ r.name }}</td>
+        <td class="sku">{{ r.sku }}</td>
+        <td class="num"><span class="badge low">{{ r.qty }}</span></td>
+        <td class="num">{{ r.safety_stock }}</td>
+        <td class="num">{{ r.safety_stock - r.qty }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5"><div class="empty">库存都健康</div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

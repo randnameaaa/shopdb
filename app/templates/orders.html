@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}单据{% endblock %}
+{% block content %}
+<div class="spread">
+  <div>
+    <h1>出入库单据</h1>
+    <p class="sub">按时间倒序，最多显示 100 条</p>
+  </div>
+  <div class="row">
+    <a class="btn ghost" href="/stock/new?type=in">入库</a>
+    <a class="btn" href="/stock/new?type=out">出库</a>
+  </div>
+</div>
+
+<form class="filters" method="get" action="/orders">
+  <select name="type">
+    <option value="">全部类型</option>
+    {% for k, v in type_names.items() %}
+    <option value="{{ k }}" {{ 'selected' if order_type == k }}>{{ v }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn ghost" type="submit">筛选</button>
+  {% if order_type %}<a class="link-quiet" href="/orders">清空</a>{% endif %}
+</form>
+
+<div class="card" style="padding:0;overflow:hidden">
+<table>
+  <thead>
+    <tr><th>单号</th><th>类型</th><th class="num">数量</th><th class="num">金额</th>
+        <th>供应商</th><th>操作人</th><th>时间</th></tr>
+  </thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td><a href="/orders/{{ r.order_id }}">{{ r.order_no }}</a>{% if r.remark %}<div class="sku">{{ r.remark }}</div>{% endif %}</td>
+      <td><span class="badge {{ 'in' if r.type in ('in','return') else 'out' }}">{{ type_names[r.type] }}</span></td>
+      <td class="num">{{ r.total_qty }}</td>
+      <td class="num">￥{{ r.total_amount|money }}</td>
+      <td>{{ r.supplier or '—' }}</td>
+      <td>{{ r.operator }}</td>
+      <td class="sku">{{ r.created_at|dt }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7"><div class="empty">还没有单据</div></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

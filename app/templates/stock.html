@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}库存{% endblock %}
+{% block content %}
+<div class="spread">
+  <div>
+    <h1>库存</h1>
+    <p class="sub">按库存从低到高排序，低于安全库存的标红</p>
+  </div>
+  {% if user.role in ('admin','operator') %}
+  <div class="row">
+    <a class="btn ghost" href="/stock/new?type=in">入库</a>
+    <a class="btn" href="/stock/new?type=out">出库</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="stats" style="grid-template-columns:repeat(3,1fr)">
+  <div class="stat"><b>{{ summary.kinds }}</b><span>有库存记录的商品</span></div>
+  <div class="stat"><b>{{ summary.total }}</b><span>库存总量</span></div>
+  <div class="stat warn"><b>{{ summary.low_cnt or 0 }}</b><span>低库存</span></div>
+</div>
+
+<form class="filters" method="get" action="/stock">
+  <input type="text" name="kw" value="{{ kw }}" placeholder="搜索商品名 / SKU" style="width:240px">
+  <label style="margin:0"><input type="checkbox" name="low" value="1" {{ 'checked' if low=='1' }}> 只看低库存</label>
+  <button class="btn ghost" type="submit">筛选</button>
+  {% if kw or low %}<a class="link-quiet" href="/stock">清空</a>{% endif %}
+</form>
+
+<div class="card" style="padding:0;overflow:hidden">
+<table>
+  <thead>
+    <tr><th>商品</th><th>状态</th><th class="num">库存</th><th class="num">安全库存</th><th>更新时间</th></tr>
+  </thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td><a href="/products/{{ r.product_id }}">{{ r.name }}</a><div class="sku">{{ r.sku }}</div></td>
+      <td>{% if r.status == 'on' %}<span class="badge on">在售</span>{% else %}<span class="badge off">下架</span>{% endif %}</td>
+      <td class="num">
+        {% if r.is_low %}<span class="badge low">{{ r.qty }}</span>{% else %}{{ r.qty }}{% endif %}
+      </td>
+      <td class="num">{{ r.safety_stock }}</td>
+      <td class="sku">{{ r.updated_at|dt }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5"><div class="empty">没有数据</div></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

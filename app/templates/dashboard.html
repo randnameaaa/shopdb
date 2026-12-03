@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}概览{% endblock %}
+{% block content %}
+<div class="spread">
+  <div>
+    <h1>概览</h1>
+    <p class="sub">商品、库存与近 7 天出入库情况</p>
+  </div>
+  {% if user.role in ('admin','operator') %}
+  <div class="row">
+    <a class="btn ghost" href="/stock/new?type=in">入库</a>
+    <a class="btn" href="/stock/new?type=out">出库</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="stats">
+  <div class="stat"><b>{{ summary.products }}</b><span>商品总数</span></div>
+  <div class="stat"><b>{{ summary.on_sale }}</b><span>在售商品</span></div>
+  <div class="stat"><b>{{ summary.stock_qty }}</b><span>库存总量</span></div>
+  <div class="stat warn"><b>{{ summary.low_cnt }}</b><span>低库存商品</span></div>
+  <div class="stat"><b>{{ summary.orders_7d }}</b><span>近 7 天单据</span></div>
+</div>
+
+<div class="grid2" style="display:grid;grid-template-columns:1.2fr 1fr;gap:18px">
+  <div class="card">
+    <div class="spread">
+      <h2>库存预警</h2>
+      <a href="/stock?low=1" class="link-quiet" style="font-size:12px">查看全部</a>
+    </div>
+    {% if low_rows %}
+    <table>
+      <thead><tr><th>商品</th><th class="num">现有</th><th class="num">安全库存</th></tr></thead>
+      <tbody>
+      {% for r in low_rows %}
+        <tr>
+          <td>{{ r.name }}<div class="sku">{{ r.sku }}</div></td>
+          <td class="num"><span class="badge low">{{ r.qty }}</span></td>
+          <td class="num">{{ r.safety_stock }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="empty">暂无低库存商品</div>{% endif %}
+  </div>
+
+  <div class="card">
+    <h2>最近单据</h2>
+    {% if recent %}
+    <table>
+      <thead><tr><th>单号</th><th>类型</th><th class="num">数量</th></tr></thead>
+      <tbody>
+      {% for r in recent %}
+        <tr>
+          <td>
+            {% if user.role in ('admin','operator') %}
+            <a href="/orders/{{ r.order_id }}">{{ r.order_no }}</a>
+            {% else %}{{ r.order_no }}{% endif %}
+            <div class="sku">{{ r.created_at|dt }} · {{ r.operator }}</div>
+          </td>
+          <td><span class="badge {{ 'in' if r.type in ('in','return') else 'out' }}">
+            {{ '入库' if r.type in ('in','return') else '出库' }}</span></td>
+          <td class="num">{{ r.total_qty }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="empty">还没有单据</div>{% endif %}
+  </div>
+</div>
+{% endblock %}

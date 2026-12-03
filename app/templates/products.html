@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}商品{% endblock %}
+{% block content %}
+<div class="spread">
+  <div>
+    <h1>商品</h1>
+    <p class="sub">共 {{ rows|length }} 条{% if rows|length >= 200 %}（仅显示前 200 条）{% endif %}</p>
+  </div>
+  {% if user.role == 'admin' %}
+  <a class="btn" href="/products/new">+ 新增商品</a>
+  {% endif %}
+</div>
+
+<form class="filters" method="get" action="/products">
+  <input type="text" name="kw" value="{{ kw }}" placeholder="搜索名称 / SKU / 品牌" style="width:240px">
+  <select name="cat">
+    <option value="">全部分类</option>
+    {% for c in cats %}
+    <option value="{{ c.cat_id }}" {{ 'selected' if cat|string == c.cat_id|string }}>{{ c.name }}</option>
+    {% endfor %}
+  </select>
+  <select name="status">
+    <option value="">全部状态</option>
+    <option value="on" {{ 'selected' if status=='on' }}>在售</option>
+    <option value="off" {{ 'selected' if status=='off' }}>已下架</option>
+  </select>
+  <label style="margin:0"><input type="checkbox" name="low" value="1" {{ 'checked' if low=='1' }}> 只看低库存</label>
+  <button class="btn ghost" type="submit">筛选</button>
+  {% if kw or cat or status or low %}<a class="link-quiet" href="/products">清空</a>{% endif %}
+</form>
+
+<div class="card" style="padding:0;overflow:hidden">
+<table>
+  <thead>
+    <tr>
+      <th>商品</th><th>分类</th>
+      <th class="num">售价</th>
+      {% if user.role in ('admin','operator') %}<th class="num">成本</th>{% endif %}
+      <th class="num">库存</th><th>状态</th><th></th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td>
+        <a href="/products/{{ r.product_id }}">{{ r.name }}</a>
+        <div class="sku">{{ r.sku }}{% if r.brand %} · {{ r.brand }}{% endif %}</div>
+      </td>
+      <td>{{ r.cat_name }}</td>
+      <td class="num">￥{{ r.price|money }}</td>
+      {% if user.role in ('admin','operator') %}<td class="num">￥{{ r.cost|money }}</td>{% endif %}
+      <td class="num">
+        {% if r.qty <= r.safety_stock %}<span class="badge low">{{ r.qty }}</span>
+        {% else %}{{ r.qty }}{% endif %}
+      </td>
+      <td>
+        {% if r.status == 'on' %}<span class="badge on">在售</span>
+        {% else %}<span class="badge off">已下架</span>{% endif %}
+      </td>
+      <td style="text-align:right">
+        <a class="btn ghost sm" href="/products/{{ r.product_id }}">详情</a>
+        {% if user.role == 'admin' %}
+        <a class="btn ghost sm" href="/products/{{ r.product_id }}/edit">编辑</a>
+        {% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7"><div class="empty">没有匹配的商品</div></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

@@ -20,6 +20,16 @@ SQL 以 ; 结尾执行；多行会自动拼接。
 from __future__ import annotations
 
 import os
+
+# 自动加载仓库根目录的 .env（没装 python-dotenv 也能跑）
+try:
+    from dotenv import load_dotenv as _load_dotenv
+
+    _load_dotenv()
+    _load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".env"))
+except ImportError:
+    pass
+
 import sys
 import unicodedata
 

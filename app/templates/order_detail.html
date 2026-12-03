@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}单据 {{ order.order_no }}{% endblock %}
+{% block content %}
+<p class="sub"><a href="/orders">← 返回单据列表</a></p>
+<div class="spread">
+  <div>
+    <h1>{{ order.order_no }}</h1>
+    <p class="sub">{{ type_names[order.type] }} · {{ order.created_at|dt }} · 操作人 {{ order.operator }}</p>
+  </div>
+</div>
+
+<div class="card">
+  <table>
+    <tr><th style="width:110px">类型</th>
+        <td><span class="badge {{ 'in' if order.type in ('in','return') else 'out' }}">{{ type_names[order.type] }}</span></td>
+        <th style="width:110px">供应商</th><td>{{ order.supplier or '—' }}</td></tr>
+    <tr><th>总数量</th><td>{{ order.total_qty }}</td>
+        <th>总金额</th><td>￥{{ order.total_amount|money }}</td></tr>
+    <tr><th>备注</th><td colspan="3">{{ order.remark or '—' }}</td></tr>
+  </table>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden">
+  <table>
+    <thead><tr><th>商品</th><th>SKU</th><th class="num">数量</th><th class="num">单价</th><th class="num">小计</th></tr></thead>
+    <tbody>
+    {% for i in items %}
+      <tr>
+        <td><a href="/products/{{ i.product_id }}">{{ i.name }}</a></td>
+        <td class="sku">{{ i.sku }}</td>
+        <td class="num">{{ i.qty }}</td>
+        <td class="num">￥{{ i.price|money }}</td>
+        <td class="num">￥{{ (i.qty * i.price)|money }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

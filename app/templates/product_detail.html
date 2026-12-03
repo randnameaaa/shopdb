@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }}{% endblock %}
+{% block content %}
+<p class="sub"><a href="/products">← 返回商品列表</a></p>
+<div class="spread">
+  <div>
+    <h1>{{ product.name }}</h1>
+    <p class="sub">{{ product.sku }} · {{ product.cat_name }}{% if product.brand %} · {{ product.brand }}{% endif %}</p>
+  </div>
+  <div class="row">
+    {% if user.role == 'admin' %}
+    <a class="btn ghost" href="/products/{{ product.product_id }}/edit">编辑</a>
+    <form method="post" action="/products/{{ product.product_id }}/toggle" style="margin:0">
+      <button class="btn {{ 'danger' if product.status == 'on' else '' }}" type="submit">
+        {{ '下架' if product.status == 'on' else '上架' }}
+      </button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid2" style="display:grid;grid-template-columns:1.4fr 1fr;gap:18px">
+  <div class="card">
+    <h2>基本信息</h2>
+    <table>
+      <tr><th style="width:110px">状态</th><td>
+        {% if product.status == 'on' %}<span class="badge on">在售</span>
+        {% else %}<span class="badge off">已下架</span>{% endif %}
+      </td></tr>
+      <tr><th>售价</th><td>￥{{ product.price|money }}</td></tr>
+      {% if user.role in ('admin','operator') %}
+      <tr><th>成本</th><td>￥{{ product.cost|money }}</td></tr>
+      {% endif %}
+      <tr><th>规格</th><td>{{ product.spec or '—' }}</td></tr>
+      <tr><th>单位</th><td>{{ product.unit }}</td></tr>
+      <tr><th>库存</th><td>
+        {% if product.qty <= product.safety_stock %}
+          <span class="badge low">{{ product.qty }}</span> <span class="sku">（安全库存 {{ product.safety_stock }}）</span>
+        {% else %}{{ product.qty }} <span class="sku">（安全库存 {{ product.safety_stock }}）</span>{% endif %}
+      </td></tr>
+      <tr><th>简介</th><td>{{ product.intro or '—' }}</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>供货商</h2>
+    {% if suppliers %}
+    <table>
+      <thead><tr><th>供应商</th><th class="num">供货价</th><th class="num">起订</th></tr></thead>
+      <tbody>
+      {% for s in suppliers %}
+        <tr><td>{{ s.name }}<div class="sku">{{ s.lead_days }} 天到货</div></td>
+            <td class="num">￥{{ s.supply_price|money }}</td>
+            <td class="num">{{ s.min_qty }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="empty">暂无供货关系</div>{% endif %}
+  </div>
+</div>
+
+{% if user.role in ('admin','operator') %}
+<div class="card">
+  <h2>最近出入库</h2>
+  {% if recent %}
+  <table>
+    <thead><tr><th>单号</th><th>类型</th><th class="num">数量</th><th class="num">单价</th><th>时间</th></tr></thead>
+    <tbody>
+    {% for r in recent %}
+      <tr>
+        <td>{{ r.order_no }}</td>
+        <td><span class="badge {{ 'in' if r.type in ('in','return') else 'out' }}">
+          {{ '入库' if r.type in ('in','return') else '出库' }}</span></td>
+        <td class="num">{{ r.qty }}</td>
+        <td class="num">￥{{ r.price|money }}</td>
+        <td>{{ r.created_at|dt }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div class="empty">还没有出入库记录</div>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

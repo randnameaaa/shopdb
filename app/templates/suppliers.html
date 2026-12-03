@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}供应商{% endblock %}
+{% block content %}
+<h1>供应商</h1>
+<p class="sub">共 {{ rows|length }} 家</p>
+
+<div class="card" style="padding:0;overflow:hidden">
+<table>
+  <thead><tr><th>名称</th><th>联系人</th><th>电话</th><th>地址</th><th class="num">供货商品</th><th>状态</th>
+    {% if user.role == 'admin' %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td>{{ r.name }}</td>
+      <td>{{ r.contact or '—' }}</td>
+      <td>{{ r.phone or '—' }}</td>
+      <td class="sku">{{ r.address or '—' }}</td>
+      <td class="num">{{ r.product_cnt }}</td>
+      <td>{% if r.status == 'active' %}<span class="badge on">合作中</span>
+          {% else %}<span class="badge off">已停用</span>{% endif %}</td>
+      {% if user.role == 'admin' %}
+      <td style="text-align:right">
+        <form method="post" action="/suppliers/{{ r.supplier_id }}/toggle" style="margin:0">
+          <button class="btn ghost sm" type="submit">{{ '停用' if r.status == 'active' else '启用' }}</button>
+        </form>
+      </td>
+      {% endif %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if user.role == 'admin' %}
+<div class="card">
+  <h2>新增供应商</h2>
+  <form method="post" action="/suppliers/new">
+    <div class="grid3">
+      <div class="field"><label>名称 *</label><input type="text" name="name" style="width:100%" required></div>
+      <div class="field"><label>联系人</label><input type="text" name="contact" style="width:100%"></div>
+      <div class="field"><label>电话</label><input type="text" name="phone" style="width:100%"></div>
+    </div>
+    <div class="field"><label>地址</label><input type="text" name="address" style="width:100%"></div>
+    <button class="btn" type="submit">新增</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

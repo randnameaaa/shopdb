@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ type_names[order_type] }}{% endblock %}
+{% block content %}
+<h1>{{ type_names[order_type] }}</h1>
+<p class="sub">提交后会在一个事务里同时更新库存与单据，任一步失败整体回滚</p>
+
+<form class="card" method="post" action="/stock/new">
+  <input type="hidden" name="type" value="{{ order_type }}">
+
+  <div class="field">
+    <label>商品 *</label>
+    <select name="product_id" style="width:100%" required>
+      <option value="">请选择商品</option>
+      {% for p in products %}
+      <option value="{{ p.product_id }}" {{ 'disabled' if order_type == 'out' and p.qty <= 0 }}>
+        {{ p.name }}（{{ p.sku }}）· 现有 {{ p.qty }} · ￥{{ p.price|money }}
+      </option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="grid3">
+    <div class="field">
+      <label>数量 *</label>
+      <input type="number" name="qty" min="1" step="1" value="1" style="width:100%" required>
+    </div>
+    {% if order_type != 'out' %}
+    <div class="field">
+      <label>供应商</label>
+      <select name="supplier_id" style="width:100%">
+        <option value="">不指定</option>
+        {% for s in suppliers %}<option value="{{ s.supplier_id }}">{{ s.name }}</option>{% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="field">
+      <label>备注</label>
+      <input type="text" name="remark" style="width:100%" placeholder="选填">
+    </div>
+  </div>
+
+  <div class="row">
+    <button class="btn" type="submit">提交{{ type_names[order_type] }}</button>
+    <a class="btn ghost" href="/stock">取消</a>
+  </div>
+</form>
+{% endblock %}
