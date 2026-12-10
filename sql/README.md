@@ -4,9 +4,10 @@
 
 | 文件 | 内容 | 状态 |
 | --- | --- | --- |
-| `schema.sql` | 7 张表：category / product / supplier / product_supplier / stock / stock_order / stock_order_item，含主外键、CHECK、UNIQUE(order_no)、组合索引、`VECTOR(1024)` + HNSW | 待写 |
-| `seed.sql` | 测试数据：分类、20 条商品、5 家供应商、库存、几张出入库单 | 待写 |
-| `queries.sql` | 演示用查询：多表 JOIN、聚合统计、低库存预警、向量检索 | 待写 |
+| `schema.sql` | 8 张表：users / category / supplier / product / product_supplier / stock / stock_order / stock_order_item，含主外键、CHECK、UNIQUE(order_no)、组合索引、`VECTOR(1024)` + HNSW | 已完成 |
+| `02_semantic_search.sql` | 已部署旧库的向量字段、状态字段和 HNSW 索引增量迁移 | 已完成 |
+| `seed.sql` | 测试数据：3 个账号、分类、20 条商品、5 家供应商、库存、出入库单 | 已完成 |
+| `queries.sql` | 演示用查询：多表 JOIN、聚合统计、低库存预警、向量检索、同步状态 | 已完成 |
 
 约定：
 

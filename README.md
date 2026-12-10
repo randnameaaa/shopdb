@@ -17,7 +17,8 @@
 | --- | --- | --- |
 | 登录 | 账号密码登录、会话、退出；密码 PBKDF2 加盐存储 | 全部 |
 | 概览 | 商品数 / 在售数 / 库存总量 / 低库存数 / 近 7 天单据；库存预警与最近单据 | 全部 |
-| 商品 | 列表（关键词、分类、状态、只看低库存筛选）、详情、新增、编辑、上下架 | 管理员可写，其余只读 |
+| 商品 | 列表（关键词、分类、状态、只看低库存筛选）、详情、新增、编辑、上下架、无单据删除 | 管理员可写，其余只读 |
+| 智能找货 | 自然语言语义检索、分类/价格/库存过滤、关键词混合召回、相似度说明 | 全部；viewer 不返回成本 |
 | 库存 | 库存列表（按低库存排序）、总量统计 | 全部 |
 | 出入库 | 入库 / 出库表单，**扣减库存 + 写单据在同一事务**，库存不足整体回滚 | 管理员、仓库操作员 |
 | 单据 | 单据列表、明细查看 | 管理员、仓库操作员 |
@@ -41,7 +42,6 @@
 
 ### 还没做
 
-- 智能检索（自然语言找货、向量 Top-K）——阶段三后半段
 - 商品图片上传、盘点、退货单
 - 测试用例与实验报告
 
@@ -51,8 +51,9 @@
 
 | 层 | 选型 |
 | --- | --- |
-| 数据库 | SeekDB 1.4（Docker 部署在 Ubuntu 云服务器，MySQL 协议 2881） |
+| 数据库 | SeekDB 1.4（Docker 部署在 Ubuntu 云服务器，MySQL 协议 2881），商品表含 `VECTOR(1024)` 与 HNSW 索引 |
 | 访问 | Python 3.12 + `pymysql`（原生 SQL + 事务，不藏 SQL） |
+| 向量模型 | 可选 OpenAI 兼容 Embedding 接口、本地 sentence-transformers；无密钥时使用离线中文哈希向量兜底 |
 | 后端 | FastAPI + Starlette Session（cookie 会话） |
 | 前端 | Jinja2 模板 + 手写 CSS（无 CDN 依赖，离线可用） |
 | 部署 | systemd 服务 + uvicorn，端口 8000 |
@@ -69,14 +70,21 @@ shopdb/
 │   ├── auth.py                 ← 密码哈希、角色依赖
 │   ├── render.py               ← 模板与 flash
 │   ├── errors.py               ← BusinessError
-│   ├── routers/                ← products / stock / stats / admin
-│   ├── services/stock_service.py  ← 出入库事务（核心）
-│   ├── templates/              ← 12 个 Jinja2 页面
+│   ├── routers/                ← products / search / stock / stats / admin
+│   ├── services/
+│   │   ├── stock_service.py          ← 出入库事务（核心）
+│   │   ├── embedding_service.py       ← Embedding 接口/本地模型/离线兜底
+│   │   ├── product_vector_service.py ← 商品向量生成与补同步
+│   │   └── search_service.py         ← 向量 Top-K、关键词混合排序、权限裁剪
+│   ├── templates/              ← 13 个 Jinja2 页面（含智能找货）
 │   └── static/style.css
 ├── sql/
-│   ├── schema.sql              ← 8 张表：用户/分类/供应商/商品/供货/库存/单据/明细
+│   ├── schema.sql              ← 8 张表：用户/分类/供应商/商品/供货/库存/单据/明细，商品含向量列
+│   ├── 02_semantic_search.sql  ← 已部署旧库的向量字段增量迁移
 │   └── seed.sql                ← 3 个账号、5 类、5 供应商、20 商品、6 张单据
-├── scripts/                    ← 阶段一：SeekDB 基础验证脚本
+├── scripts/
+│   ├── sync_product_embeddings.py ← 全量/增量同步商品向量
+│   └── 00~03 阶段一验证脚本
 ├── tools/                      ← SQL 控制台、连通性自检
 ├── deploy/                     ← Docker/本地启动 + Web 部署脚本
 ├── docs/                       ← 阶段一说明、云部署说明、Git 速查
@@ -95,8 +103,11 @@ python -m venv .venv
 pip install -r requirements.txt -r requirements-web.txt
 
 cp .env.example .env             # 填数据库地址和密码
-python tools/远程SQL控制台.py -f sql/schema.sql   # 建库建表
+python tools/远程SQL控制台.py -f sql/schema.sql   # 新库：建库建表（含向量列）
 python tools/远程SQL控制台.py -f sql/seed.sql     # 导入测试数据
+# 已有旧库时，先执行增量迁移，再同步向量：
+# python tools/远程SQL控制台.py -f sql/02_semantic_search.sql
+python scripts/sync_product_embeddings.py --all
 
 uvicorn app.main:app --reload --port 8000
 ```
@@ -115,6 +126,15 @@ DEPLOY_HOST=1.2.3.4 DEPLOY_USER=ubuntu DEPLOY_PASSWORD=*** DB_PASSWORD=*** \
 ```
 
 脚本会：打包上传 → 建 venv → 装依赖 → 写 `.env`（600）→ 注册 `shopdb` systemd 服务 → 健康检查。
+
+首次部署语义搜索时，还需要在服务器执行一次向量字段迁移和历史数据同步：
+
+```bash
+cd /opt/shopdb
+./venv/bin/python tools/远程SQL控制台.py -f sql/02_semantic_search.sql
+./venv/bin/python scripts/sync_product_embeddings.py --all
+sudo systemctl restart shopdb
+```
 
 **需要在云安全组放行 TCP 8000**（以及数据库的 2881，如果从本机直连）。
 
@@ -137,6 +157,11 @@ sudo systemctl restart shopdb
 | `SEEKDB_PASSWORD` | 数据库密码 | 空 |
 | `SEEKDB_DATABASE` | 业务库名 | `shopdb` |
 | `APP_SECRET_KEY` | 会话签名密钥，生产必须改 | dev 值 |
+| `EMBEDDING_PROVIDER` | `local_hash` / `openai_compatible` / `sentence_transformers` | `local_hash` |
+| `EMBEDDING_BASE_URL` | OpenAI 兼容 Embedding 服务地址 | 阿里云百炼兼容地址 |
+| `EMBEDDING_API_KEY` | Embedding 接口密钥；`local_hash` 不需要 | 空 |
+| `EMBEDDING_MODEL` | 模型名，如 `text-embedding-v3`、`BAAI/bge-m3` | `text-embedding-v3` |
+| `EMBEDDING_DIM` | 向量维度，必须与 `VECTOR(n)` 一致 | `1024` |
 
 `.env` 已被 `.gitignore` 忽略，不会进仓库。
 
@@ -158,19 +183,54 @@ COMMIT
 
 ---
 
-## 八、进度
+## 八、语义搜索怎么工作
+
+```text
+用户输入“适合宿舍的便携小台灯”
+        ↓
+查询理解：去口语填充词，识别“100元以内”“要现货”等条件
+        ↓
+Embedding 服务把查询转成 1024 维向量
+        ↓
+第一段：只在 product 表上走 HNSW 向量索引 Top-K（不被 JOIN 干扰执行计划）
+        ↓
+第一段：同时用中文单字+二元组召回精确名称、SKU、简介
+        ↓
+第二段：按 product_id 回表 JOIN category/stock，取当前价格、库存、分类
+        ↓
+打分 0.65×语义 + 0.35×关键词，命中词高亮，viewer 不返回 cost
+```
+
+商品新增、编辑时会在保存主业务数据的同时生成向量；若 Embedding 服务暂时失败，
+商品仍可保存，`embedding_status=failed`，之后执行：
+
+```bash
+python scripts/sync_product_embeddings.py --all
+```
+
+即可补同步。换 Embedding 模型或维度时，需要同步修改 `EMBEDDING_DIM` 和
+`sql/schema.sql` / `sql/02_semantic_search.sql` 中的 `VECTOR(1024)`，然后全量重建向量。
+
+> `local_hash` 是无外部依赖的中文词项哈希向量，只用于跑通链路和离线演示；
+> 验收时建议配置真实中文 Embedding，报告中也应说明它与真实语义模型的区别。
+
+页面样张：`docs/智能找货-静态预览.html`（双击即可看排版，不用起服务）。
+
+---
+
+## 九、进度
 
 | 阶段 | 内容 | 状态 |
 | --- | --- | --- |
 | 阶段一 | 实验 0：环境、SQL、向量检索 | ✅ 完成 |
-| 阶段二 | 实验 3：中文语义查询 | ⏳ 进行中 |
+| 阶段二 | 实验 3：中文语义查询 | ✅ 已接入商品语义检索 |
 | 阶段三 | 业务系统（库表 / 后端 / 前端 / 权限 / 异常） | ✅ 基础版完成 |
-| 阶段三 | 智能检索（语义找货 + 混合检索） | ⬜ 未开始 |
+| 阶段三 | 智能检索（语义找货 + 混合检索） | ✅ 已完成首版，待真实模型联调与验收 |
 | 收尾 | 测试用例、实验报告、录屏 | ⬜ 未开始 |
 
 ---
 
-## 九、协作约定
+## 十、协作约定
 
 1. **分支**：`main` 保持可运行；每人开 `feature/xxx`，提 PR，另一人 review 后合并。
 2. **提交信息**：`feat: 商品列表接口`、`fix: 出库库存校验`、`docs: 补部署说明`。
@@ -180,7 +240,7 @@ COMMIT
 
 ---
 
-## 十、安全提醒
+## 十一、安全提醒
 
 - 仓库不存放凭据，数据库地址与密码只在本机 `.env`。
 - 公网 2881 / 8000 端口，安全组来源尽量限制为自己的 IP。

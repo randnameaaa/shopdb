@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>智能找货 · 静态预览</title>
+<!-- 直接复用真实样式表，改 style.css 这里跟着变 -->
+<link rel="stylesheet" href="../app/static/style.css">
+<style>
+  .preview-note{max-width:1180px;margin:16px auto 0;padding:10px 16px;border-radius:8px;
+    background:#fff8e6;border:1px solid #f0dcae;color:#8a6d1f;font-size:12px}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><a href="#">商品与库存管理系统</a></div>
+  <nav class="nav">
+    <a href="#">概览</a>
+    <a href="#">商品</a>
+    <a href="#" class="on">智能找货</a>
+    <a href="#">库存</a>
+    <a href="#">单据</a>
+    <a href="#">供应商</a>
+    <a href="#">统计</a>
+    <a href="#">用户</a>
+  </nav>
+  <div class="me">
+    <span class="who">系统管理员<i>管理员</i></span>
+    <a class="link-quiet" href="#">退出</a>
+  </div>
+</header>
+
+<main class="page">
+
+  <div class="preview-note">这是 <b>静态样式预览</b>，用来先看排版和配色，数据是示例值。真实页面请启动服务后访问 <b>http://127.0.0.1:8000/search</b>。</div>
+
+  <section class="hero" style="margin-top:16px">
+    <h1>用一句话找货</h1>
+    <p class="hero-sub">描述你要解决的问题，系统在商品名称、分类、规格和简介上做语义匹配，再结合价格、库存等业务条件排序。</p>
+
+    <form class="searchbar" onsubmit="return false">
+      <input type="text" value="宿舍用的便携小台灯" placeholder="例如：宿舍用的便携小台灯，预算 100 元以内">
+      <button class="btn" type="submit">搜索</button>
+    </form>
+
+    <div class="chips">
+      <span class="chips-label">试试</span>
+      <a class="chip" href="#">宿舍用的便携小台灯</a>
+      <a class="chip" href="#">给笔记本快充的充电器</a>
+      <a class="chip" href="#">办公室安静的鼠标</a>
+      <a class="chip" href="#">100元以内的学生文具</a>
+    </div>
+  </section>
+
+  <form class="filterbar" onsubmit="return false">
+    <div class="filter-item">
+      <label>分类</label>
+      <select><option>全部分类</option><option selected>台灯</option></select>
+    </div>
+    <div class="filter-item">
+      <label>价格区间（元）</label>
+      <div class="range">
+        <input type="number" placeholder="最低">
+        <span class="range-sep">—</span>
+        <input type="number" placeholder="最高">
+      </div>
+    </div>
+    <div class="filter-item">
+      <label>&nbsp;</label>
+      <label class="check"><input type="checkbox"> 只看有库存</label>
+    </div>
+    <div class="filter-item">
+      <label>&nbsp;</label>
+      <button class="btn ghost" type="submit">应用筛选</button>
+    </div>
+    <div class="filter-item">
+      <label>&nbsp;</label>
+      <a class="link-quiet" href="#">清空条件</a>
+    </div>
+  </form>
+
+  <div class="result-meta">
+    <span>找到 <b>4</b> 件商品</span>
+    <span class="dot">·</span>
+    <span>耗时 23 ms</span>
+    <span class="badge in">向量 + 关键词混合检索</span>
+  </div>
+
+  <div class="result-grid">
+
+    <article class="pcard">
+      <div class="pcard-head">
+        <a class="pcard-name" href="#">护眼LED<mark>台灯</mark> <mark>宿舍</mark>款 可折叠</a>
+        <span class="tag">台灯</span>
+      </div>
+      <div class="pcard-sub">SKU-LAMP-001 · 明辉 · 三档调光 / USB供电 / 白色</div>
+      <p class="pcard-intro">适合宿舍书桌使用的便携台灯，可折叠收纳，USB 供电，三档亮度。</p>
+      <div class="pcard-price">
+        <span class="price">￥69.00</span>
+        <span class="cost">成本 ￥32.00</span>
+        <span class="stock stock-ok">现货 120</span>
+      </div>
+      <div class="pcard-score">
+        <div class="score-track"><div class="score-fill" style="width: 92%"></div></div>
+        <span class="score-text">语义与关键词双重命中 · 92%</span>
+      </div>
+      <div class="pcard-foot">
+        <a class="btn ghost sm" href="#">查看详情</a>
+        <a class="btn ghost sm" href="#">编辑</a>
+        <a class="btn ghost sm" href="#">出库</a>
+      </div>
+    </article>
+
+    <article class="pcard">
+      <div class="pcard-head">
+        <a class="pcard-name" href="#">夹子式阅读灯 床头灯</a>
+        <span class="tag">台灯</span>
+      </div>
+      <div class="pcard-sub">SKU-LAMP-003 · 明辉 · 夹式 / 暖光 / 充电</div>
+      <p class="pcard-intro">可夹在床头或书架上，暖光护眼，内置电池。</p>
+      <div class="pcard-price">
+        <span class="price">￥45.00</span>
+        <span class="cost">成本 ￥20.00</span>
+        <span class="stock stock-low">库存紧张 8</span>
+      </div>
+      <div class="pcard-score">
+        <div class="score-track"><div class="score-fill" style="width: 78%"></div></div>
+        <span class="score-text">语义与关键词双重命中 · 78%</span>
+      </div>
+      <div class="pcard-foot">
+        <a class="btn ghost sm" href="#">查看详情</a>
+        <a class="btn ghost sm" href="#">编辑</a>
+        <a class="btn ghost sm" href="#">出库</a>
+      </div>
+    </article>
+
+    <article class="pcard">
+      <div class="pcard-head">
+        <a class="pcard-name" href="#">护眼<mark>台灯</mark> 国AA级 触控调光</a>
+        <span class="tag">台灯</span>
+      </div>
+      <div class="pcard-sub">SKU-LAMP-002 · 明辉 · 国AA照度 / 触控 / 定时</div>
+      <p class="pcard-intro">国标 AA 级照度，适合长时间阅读写作，触控调光带定时。</p>
+      <div class="pcard-price">
+        <span class="price">￥189.00</span>
+        <span class="cost">成本 ￥96.00</span>
+        <span class="stock stock-ok">现货 45</span>
+      </div>
+      <div class="pcard-score">
+        <div class="score-track"><div class="score-fill" style="width: 71%"></div></div>
+        <span class="score-text">语义相似度 0.78 · 71%</span>
+      </div>
+      <div class="pcard-foot">
+        <a class="btn ghost sm" href="#">查看详情</a>
+        <a class="btn ghost sm" href="#">编辑</a>
+        <a class="btn ghost sm" href="#">出库</a>
+      </div>
+    </article>
+
+    <article class="pcard">
+      <div class="pcard-head">
+        <a class="pcard-name" href="#">落地阅读灯 客厅卧室</a>
+        <span class="tag">家居照明</span>
+      </div>
+      <div class="pcard-sub">SKU-LAMP-004 · 明辉 · 落地 / 遥控 / 10W</div>
+      <p class="pcard-intro">落地式阅读灯，遥控调节亮度与色温。</p>
+      <div class="pcard-price">
+        <span class="price">￥259.00</span>
+        <span class="cost">成本 ￥140.00</span>
+        <span class="stock stock-ok">现货 30</span>
+      </div>
+      <div class="pcard-score">
+        <div class="score-track"><div class="score-fill" style="width: 58%"></div></div>
+        <span class="score-text">语义相似度 0.71 · 58%</span>
+      </div>
+      <div class="pcard-foot">
+        <a class="btn ghost sm" href="#">查看详情</a>
+        <a class="btn ghost sm" href="#">编辑</a>
+        <a class="btn ghost sm" href="#">出库</a>
+      </div>
+    </article>
+
+  </div>
+
+  <p class="foot-note">
+    结果来自商品表的向量列（HNSW 索引）与结构化字段回表；普通查询用户不返回成本字段，也看不到已下架商品。
+    若生成的向量缺失，系统会自动降级为关键词召回并在上方提示。
+  </p>
+
+  <div style="margin-top:24px">
+    <p class="sub" style="margin-bottom:8px">无结果时：</p>
+    <div class="empty-card">
+      <div class="empty-title">没有找到匹配的商品</div>
+      <p class="sub" style="margin:8px 0 0">换个更口语的说法，或者去掉价格、库存限制再试一次。</p>
+    </div>
+  </div>
+
+</main>
+
+<footer class="foot">数据库系统课程 · 综合应用 · 商品与库存管理系统</footer>
+</body>
+</html>

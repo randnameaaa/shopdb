@@ -74,17 +74,26 @@ CREATE TABLE product (
     cost       DECIMAL(10,2) NOT NULL DEFAULT 0,
     status     VARCHAR(10)   NOT NULL DEFAULT 'on',
     intro      TEXT,
+    embedding  VECTOR(1024)   NULL,
+    embedding_status VARCHAR(20) NOT NULL DEFAULT 'pending',
+    embedding_error  VARCHAR(500) NULL,
+    embedding_updated_at DATETIME NULL,
     created_at DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uk_product_sku UNIQUE (sku),
     CONSTRAINT fk_product_cat FOREIGN KEY (cat_id) REFERENCES category(cat_id),
     CONSTRAINT ck_product_price CHECK (price > 0),
     CONSTRAINT ck_product_cost CHECK (cost >= 0),
-    CONSTRAINT ck_product_status CHECK (status IN ('on', 'off'))
+    CONSTRAINT ck_product_status CHECK (status IN ('on', 'off')),
+    CONSTRAINT ck_product_embedding_status
+        CHECK (embedding_status IN ('pending', 'ready', 'failed'))
 );
 
 CREATE INDEX idx_product_cat_price ON product (cat_id, price);
 CREATE INDEX idx_product_status ON product (status);
 CREATE INDEX idx_product_name ON product (name);
+-- 向量索引：余弦距离，HNSW 近似检索。维度必须与 EMBEDDING_DIM 一致。
+CREATE VECTOR INDEX idx_product_embedding ON product (embedding)
+    WITH (distance=cosine, type=hnsw, lib=vsag);
 
 -- ------------------------------------------------------------
 -- 供货关系（商品 × 供应商，多对多）

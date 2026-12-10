@@ -15,6 +15,10 @@
         {{ '下架' if product.status == 'on' else '上架' }}
       </button>
     </form>
+    <form method="post" action="/products/{{ product.product_id }}/delete" style="margin:0"
+          onsubmit="return confirm('确认删除该商品？已有出入库明细的商品不能物理删除。');">
+      <button class="btn danger" type="submit">删除</button>
+    </form>
     {% endif %}
   </div>
 </div>
@@ -79,6 +83,25 @@
     </tbody>
   </table>
   {% else %}<div class="empty">还没有出入库记录</div>{% endif %}
+</div>
+{% endif %}
+
+{% if similar %}
+<div class="card">
+  <h2>相似商品</h2>
+  <p class="sub" style="margin:-6px 0 12px">用商品向量在库内检索的近邻，价格和库存为当前值。</p>
+  <div class="similar">
+    {% for s in similar %}
+    <div class="similar-item">
+      <a href="/products/{{ s.product_id }}">{{ s.name }}</a>
+      <div class="sku">{{ s.cat_name }}{% if s.brand %} · {{ s.brand }}{% endif %}</div>
+      <div class="similar-meta">
+        <span>￥{{ s.price|money }}</span>
+        <span class="sku">{{ s.qty }} {{ s.unit }}</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
 </div>
 {% endif %}
 {% endblock %}

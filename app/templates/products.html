@@ -4,7 +4,8 @@
 <div class="spread">
   <div>
     <h1>商品</h1>
-    <p class="sub">共 {{ rows|length }} 条{% if rows|length >= 200 %}（仅显示前 200 条）{% endif %}</p>
+    <p class="sub">共 {{ rows|length }} 条{% if rows|length >= 200 %}（仅显示前 200 条）{% endif %} ·
+      找不到想要的？<a href="/search">用一句话描述需求</a></p>
   </div>
   {% if user.role == 'admin' %}
   <a class="btn" href="/products/new">+ 新增商品</a>

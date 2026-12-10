@@ -28,6 +28,13 @@ HOST = os.environ["DEPLOY_HOST"]
 USER = os.environ.get("DEPLOY_USER", "ubuntu")
 PASSWORD = os.environ.get("DEPLOY_PASSWORD", "")
 DB_PASSWORD = os.environ.get("DB_PASSWORD", "")
+EMBEDDING_PROVIDER = os.environ.get("EMBEDDING_PROVIDER", "local_hash")
+EMBEDDING_BASE_URL = os.environ.get(
+    "EMBEDDING_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1"
+)
+EMBEDDING_API_KEY = os.environ.get("EMBEDDING_API_KEY", "")
+EMBEDDING_MODEL = os.environ.get("EMBEDDING_MODEL", "text-embedding-v3")
+EMBEDDING_DIM = os.environ.get("EMBEDDING_DIM", "1024")
 REMOTE_DIR = "/opt/shopdb"
 PORT = 8000
 
@@ -37,7 +44,7 @@ TARBALL = os.path.join(tempfile.gettempdir(), "shopdb_app.tar.gz")
 
 def build_tarball() -> None:
     with tarfile.open(TARBALL, "w:gz") as tar:
-        for name in ("app", "sql", "requirements.txt", "requirements-web.txt"):
+        for name in ("app", "sql", "scripts", "requirements.txt", "requirements-web.txt"):
             tar.add(os.path.join(ROOT, name), arcname=name)
     print(f"[本地] 打包完成 {os.path.getsize(TARBALL) / 1024:.0f} KB")
 
@@ -91,6 +98,11 @@ SEEKDB_TENANT=sys
 SEEKDB_PASSWORD={DB_PASSWORD}
 SEEKDB_DATABASE=shopdb
 APP_SECRET_KEY={app_secret}
+EMBEDDING_PROVIDER={EMBEDDING_PROVIDER}
+EMBEDDING_BASE_URL={EMBEDDING_BASE_URL}
+EMBEDDING_API_KEY={EMBEDDING_API_KEY}
+EMBEDDING_MODEL={EMBEDDING_MODEL}
+EMBEDDING_DIM={EMBEDDING_DIM}
 """
     sftp = client.open_sftp()
     with sftp.file(f"{REMOTE_DIR}/.env", "w") as f:

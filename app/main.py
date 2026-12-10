@@ -15,7 +15,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from . import auth, config, db
 from .render import flash, render
-from .routers import admin, products, stats, stock
+from .routers import admin, products, search, stats, stock
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -25,6 +25,7 @@ app.add_middleware(SessionMiddleware, secret_key=config.SECRET_KEY, session_cook
 app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="static")
 
 app.include_router(products.router)
+app.include_router(search.router)
 app.include_router(stock.router)
 app.include_router(stats.router)
 app.include_router(admin.router)

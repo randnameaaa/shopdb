@@ -19,4 +19,22 @@ DB_NAME = os.environ.get("SEEKDB_DATABASE", "shopdb")
 
 SECRET_KEY = os.environ.get("APP_SECRET_KEY", "dev-only-secret-please-change")
 
+# 语义检索配置。
+# EMBEDDING_PROVIDER:
+#   openai_compatible - 调用 OpenAI 兼容 /embeddings 接口（DashScope、SiliconFlow 等）
+#   sentence_transformers - 本地 Python 模型（需要额外安装 sentence-transformers）
+#   local_hash - 无外部依赖的中文二元哈希向量，仅用于离线演示和兜底，不是真实语义模型
+EMBEDDING_PROVIDER = os.environ.get("EMBEDDING_PROVIDER", "local_hash").strip().lower()
+EMBEDDING_BASE_URL = os.environ.get(
+    "EMBEDDING_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1"
+).rstrip("/")
+EMBEDDING_API_KEY = os.environ.get("EMBEDDING_API_KEY", "")
+EMBEDDING_MODEL = os.environ.get("EMBEDDING_MODEL", "text-embedding-v3")
+EMBEDDING_DIM = int(os.environ.get("EMBEDDING_DIM", "1024"))
+EMBEDDING_TIMEOUT = int(os.environ.get("EMBEDDING_TIMEOUT", "20"))
+# 某些 OpenAI 兼容服务要求显式传 dimensions；不需要时保持 false。
+EMBEDDING_SEND_DIMENSIONS = os.environ.get("EMBEDDING_SEND_DIMENSIONS", "false").lower() in (
+    "1", "true", "yes", "on"
+)
+
 APP_NAME = "商品与库存管理系统"
