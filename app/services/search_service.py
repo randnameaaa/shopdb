@@ -362,7 +362,20 @@ def search_products(
             """
             ids = [int(r["product_id"]) for r in db.query_all(sql, args)]
             rows_map = _fetch_rows(ids, include_cost)
-            return [rows_map[i] for i in ids if i in rows_map]
+            # 无关键词时走结构化列表，这里补齐模板需要的字段，
+            # 否则 search.html 访问 r.score / r.name_html 会抛 UndefinedError。
+            structured: list[dict] = []
+            for pid in ids:
+                row = rows_map.get(pid)
+                if not row:
+                    continue
+                row["score"] = 0.0
+                row["semantic_score"] = None
+                row["lexical_score"] = 0.0
+                row["match_type"] = "structured"
+                row["name_html"] = highlight(row.get("name", ""), [])
+                structured.append(row)
+            return structured
 
         tokens = tokenize_query(text)
 
