@@ -89,7 +89,25 @@ def main() -> int:
     run(client, f"{REMOTE_DIR}/venv/bin/python -c \"import fastapi,uvicorn,jinja2,pymysql;print('deps ok')\"")
 
     print("[4/6] 写 .env")
-    app_secret = secrets.token_hex(32)
+    # 先读服务器上已有配置，避免每次部署把 Embedding 配置和会话密钥覆盖回默认值
+    sftp = client.open_sftp()
+    remote_env: dict[str, str] = {}
+    try:
+        with sftp.file(f"{REMOTE_DIR}/.env", "r") as f:
+            for line in f.read().decode("utf-8", "replace").splitlines():
+                line = line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    k, v = line.split("=", 1)
+                    remote_env[k.strip()] = v.strip()
+    except IOError:
+        pass
+    sftp.close()
+
+    def pick(name: str, default: str = "") -> str:
+        """本地环境变量 > 服务器已有配置 > 默认值。"""
+        return os.environ.get(name) or remote_env.get(name) or default
+
+    app_secret = pick("APP_SECRET_KEY") or secrets.token_hex(32)
     env = f"""SEEKDB_BACKEND=server
 SEEKDB_HOST=127.0.0.1
 SEEKDB_PORT=2881
@@ -98,17 +116,20 @@ SEEKDB_TENANT=sys
 SEEKDB_PASSWORD={DB_PASSWORD}
 SEEKDB_DATABASE=shopdb
 APP_SECRET_KEY={app_secret}
-EMBEDDING_PROVIDER={EMBEDDING_PROVIDER}
-EMBEDDING_BASE_URL={EMBEDDING_BASE_URL}
-EMBEDDING_API_KEY={EMBEDDING_API_KEY}
-EMBEDDING_MODEL={EMBEDDING_MODEL}
-EMBEDDING_DIM={EMBEDDING_DIM}
+EMBEDDING_PROVIDER={pick("EMBEDDING_PROVIDER", "local_hash")}
+EMBEDDING_BASE_URL={pick("EMBEDDING_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1")}
+EMBEDDING_API_KEY={pick("EMBEDDING_API_KEY", "")}
+EMBEDDING_MODEL={pick("EMBEDDING_MODEL", "text-embedding-v3")}
+EMBEDDING_DIM={pick("EMBEDDING_DIM", "1024")}
+EMBEDDING_SEND_DIMENSIONS={pick("EMBEDDING_SEND_DIMENSIONS", "false")}
 """
     sftp = client.open_sftp()
-    with sftp.file(f"{REMOTE_DIR}/.env", "w") as f:
+    with sftp.file(f"{REMOTE_DIR}/.env.tmp", "w") as f:
         f.write(env)
     sftp.close()
-    run(client, f"chmod 600 {REMOTE_DIR}/.env")
+    # 关键：属主必须是运行服务的用户，否则 systemd 读不到 .env
+    run(client, f"mv {REMOTE_DIR}/.env.tmp {REMOTE_DIR}/.env && "
+                f"chown {USER}:{USER} {REMOTE_DIR}/.env && chmod 600 {REMOTE_DIR}/.env")
 
     print("[5/6] 注册 systemd 服务")
     unit = f"""[Unit]
