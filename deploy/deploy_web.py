@@ -123,6 +123,17 @@ EMBEDDING_MODEL={pick("EMBEDDING_MODEL", "text-embedding-v3")}
 EMBEDDING_DIM={pick("EMBEDDING_DIM", "1024")}
 EMBEDDING_SEND_DIMENSIONS={pick("EMBEDDING_SEND_DIMENSIONS", "false")}
 """
+    # 服务器上手工加的其它变量（如 SEARCH_SEM_FLOOR 调参）原样保留
+    generated = {line.split("=", 1)[0] for line in env.splitlines() if "=" in line}
+    extra = [
+        f"{k}={v}"
+        for k, v in remote_env.items()
+        if k not in generated and not k.startswith("SEEKDB_")
+    ]
+    if extra:
+        env += "\n".join(extra) + "\n"
+        print(f"    保留服务器自定义变量 {len(extra)} 个")
+
     sftp = client.open_sftp()
     with sftp.file(f"{REMOTE_DIR}/.env.tmp", "w") as f:
         f.write(env)
