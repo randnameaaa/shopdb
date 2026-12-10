@@ -72,6 +72,9 @@
   {% elif meta.mode == 'keyword' %}
   <span class="badge out">关键词检索</span>
   {% endif %}
+  {% if meta.filtered %}
+  <span class="badge off">已过滤 {{ meta.filtered }} 条弱相关结果</span>
+  {% endif %}
   {% if meta.effective and (meta.effective.price_max or meta.effective.price_min or meta.effective.in_stock) %}
   <span class="badge off">
     已识别：

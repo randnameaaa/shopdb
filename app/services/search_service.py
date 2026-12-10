@@ -20,7 +20,7 @@ from typing import Any
 
 from markupsafe import Markup, escape
 
-from .. import db
+from .. import config, db
 from .embedding_service import EmbeddingError, embed_one, vector_to_literal
 
 # 文本字段权重：名称最重要，简介最次要。
@@ -336,6 +336,7 @@ def search_products(
         "mode": "structured",
         "warning": None,
         "elapsed_ms": 0,
+        "filtered": 0,
         "intent": intent,
         "effective": {"price_min": eff_min, "price_max": eff_max, "in_stock": eff_stock},
     }
@@ -424,6 +425,21 @@ def search_products(
             row["match_type"] = match_type
             row["name_html"] = highlight(row.get("name", ""), tokens)
             results.append(row)
+
+        # 过滤弱相关：短文本商品库的余弦相似度普遍偏高，绝对值不可靠，
+        # 因此用“相对最高语义分 - 窗口”+ 绝对下限双重判断；
+        # 关键词真正命中的（lexical 高）即使语义分一般也保留。
+        before = len(results)
+        if results:
+            top_sem = max((r["semantic_score"] or 0.0) for r in results)
+            floor = max(config.SEARCH_SEM_FLOOR, top_sem - config.SEARCH_SEM_WINDOW)
+            results = [
+                r
+                for r in results
+                if (r["semantic_score"] is not None and r["semantic_score"] >= floor)
+                or r["lexical_score"] >= config.SEARCH_LEX_FLOOR
+            ]
+        meta["filtered"] = before - len(results)
 
         results.sort(
             key=lambda r: (

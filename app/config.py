@@ -37,4 +37,10 @@ EMBEDDING_SEND_DIMENSIONS = os.environ.get("EMBEDDING_SEND_DIMENSIONS", "false")
     "1", "true", "yes", "on"
 )
 
+# 语义检索弱相关过滤：
+#   语义分 < max(SEARCH_SEM_FLOOR, 最高语义分 - SEARCH_SEM_WINDOW) 且关键词未命中时过滤掉
+SEARCH_SEM_FLOOR = float(os.environ.get("SEARCH_SEM_FLOOR", "0.50"))
+SEARCH_SEM_WINDOW = float(os.environ.get("SEARCH_SEM_WINDOW", "0.10"))
+SEARCH_LEX_FLOOR = float(os.environ.get("SEARCH_LEX_FLOOR", "0.40"))
+
 APP_NAME = "商品与库存管理系统"
