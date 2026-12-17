@@ -218,7 +218,24 @@ python scripts/sync_product_embeddings.py --all
 
 ---
 
-## 九、进度
+## 九、验收材料
+
+| 文件 | 内容 |
+| --- | --- |
+| [`docs/验收/验收流程.md`](docs/验收/验收流程.md) | 12 分钟现场验收脚本，对应任务书 7 条重点 |
+| [`docs/验收/验收SQL.sql`](docs/验收/验收SQL.sql) | 现场要跑的 SQL：条件/多表/聚合/向量/事务/约束 |
+| [`docs/验收/ER图.png`](docs/验收/ER图.png) | ER 图（8 张表、主外键、向量列） |
+| [`docs/验收/测试用例.md`](docs/验收/测试用例.md) | 38 条测试用例及结果 |
+
+快速体验：`http://120.53.12.233:8000`
+
+| 账号 | 密码 | 角色 |
+| --- | --- | --- |
+| admin | admin123 | 管理员 |
+| wh01 | wh123456 | 仓库操作员 |
+| viewer | guest123 | 查询用户 |
+
+## 十、进度
 
 | 阶段 | 内容 | 状态 |
 | --- | --- | --- |
@@ -230,7 +247,7 @@ python scripts/sync_product_embeddings.py --all
 
 ---
 
-## 十、协作约定
+## 十一、协作约定
 
 1. **分支**：`main` 保持可运行；每人开 `feature/xxx`，提 PR，另一人 review 后合并。
 2. **提交信息**：`feat: 商品列表接口`、`fix: 出库库存校验`、`docs: 补部署说明`。
@@ -240,7 +257,7 @@ python scripts/sync_product_embeddings.py --all
 
 ---
 
-## 十一、安全提醒
+## 十二、安全提醒
 
 - 仓库不存放凭据，数据库地址与密码只在本机 `.env`。
 - 公网 2881 / 8000 端口，安全组来源尽量限制为自己的 IP。
