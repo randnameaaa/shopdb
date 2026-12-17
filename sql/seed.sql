@@ -84,12 +84,12 @@ INSERT INTO stock (product_id, qty, safety_stock) VALUES
 
 -- ---------------- 出入库单 ----------------
 INSERT INTO stock_order (order_id, order_no, type, supplier_id, operator_id, total_qty, total_amount, remark, created_at) VALUES
-(1, 'RK20261120001', 'in',  1, 2, 50,  1600.00, '台灯补货',       '2026-11-20 10:12:00'),
-(2, 'RK20261122001', 'in',  2, 2, 100,  950.00, '数据线补货',     '2026-11-22 14:05:00'),
-(3, 'CK20261125001', 'out', NULL, 2, 5,   345.00, '门店零售',       '2026-11-25 09:30:00'),
-(4, 'CK20261128001', 'out', NULL, 2, 2,   378.00, '线上订单',       '2026-11-28 16:40:00'),
-(5, 'RK20261201001', 'in',  3, 2, 80,  1200.00, '文具补货',       '2026-12-01 11:00:00'),
-(6, 'CK20261202001', 'out', NULL, 2, 10,  290.00, '企业采购',       '2026-12-02 15:20:00');
+(1, 'RK20261120001', 'in',  1, 2, 50,  1600.00, '台灯补货',       DATE_SUB(NOW(), INTERVAL 6 DAY)),
+(2, 'RK20261122001', 'in',  2, 2, 100,  950.00, '数据线补货',     DATE_SUB(NOW(), INTERVAL 5 DAY)),
+(3, 'CK20261125001', 'out', NULL, 2, 5,   345.00, '门店零售',       DATE_SUB(NOW(), INTERVAL 4 DAY)),
+(4, 'CK20261128001', 'out', NULL, 2, 2,   378.00, '线上订单',       DATE_SUB(NOW(), INTERVAL 3 DAY)),
+(5, 'RK20261201001', 'in',  3, 2, 80,  1200.00, '文具补货',       DATE_SUB(NOW(), INTERVAL 2 DAY)),
+(6, 'CK20261202001', 'out', NULL, 2, 10,  290.00, '企业采购',       DATE_SUB(NOW(), INTERVAL 1 DAY));
 
 INSERT INTO stock_order_item (order_id, product_id, qty, price) VALUES
 (1, 1, 50, 32.00),
