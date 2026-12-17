@@ -15,7 +15,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from . import auth, config, db
 from .render import flash, render
-from .routers import admin, products, search, stats, stock
+from .routers import admin, products, search, sql_console, stats, stock
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -28,6 +28,7 @@ app.include_router(products.router)
 app.include_router(search.router)
 app.include_router(stock.router)
 app.include_router(stats.router)
+app.include_router(sql_console.router)
 app.include_router(admin.router)
 
 

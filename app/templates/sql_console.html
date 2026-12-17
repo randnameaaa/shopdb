@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}SQL 控制台{% endblock %}
+{% block content %}
+<h1>SQL 控制台</h1>
+<p class="sub">管理员专用 · 直连业务库 shopdb · 多条语句用 ; 分隔 · 单条最多显示 200 行</p>
+
+<form class="card" method="post" action="/admin/sql">
+  <div class="field">
+    <label>SQL（<code>Ctrl+Enter</code> 执行）</label>
+    <textarea name="sql" rows="9" class="sql-input" id="sql-input"
+              placeholder="USE shopdb;&#10;SELECT product_id, name, price FROM product WHERE status='on' ORDER BY price LIMIT 10;">{{ sql }}</textarea>
+  </div>
+  <div class="row">
+    <button class="btn" type="submit">执行</button>
+    <span class="sku">示例：条件查询 / 多表 JOIN / GROUP BY / BEGIN…ROLLBACK / 向量 cosine_distance</span>
+  </div>
+</form>
+
+{% if results is not none %}
+  {% for r in results %}
+  <div class="card sql-result">
+    <div class="sql-stmt"><code>{{ r.statement }}</code></div>
+    {% if r.type == 'rows' %}
+      <div class="result-meta" style="margin:8px 0">
+        <span>{{ r.count }} 行</span>
+        <span class="dot">·</span><span>{{ r.elapsed_ms }} ms</span>
+        {% if r.truncated %}<span class="badge off">只显示前 200 行</span>{% endif %}
+      </div>
+      <div style="overflow:auto">
+        <table class="sql-table">
+          <thead><tr>{% for c in r.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+          <tbody>
+          {% for row in r.rows %}
+            <tr>{% for v in row %}<td>{{ 'NULL' if v is none else v }}</td>{% endfor %}</tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% elif r.type == 'ok' %}
+      <div class="flash ok" style="margin:8px 0 0">OK，影响 {{ r.affected }} 行（{{ r.elapsed_ms }} ms）</div>
+    {% else %}
+      <div class="flash error" style="margin:8px 0 0">{{ r.error }}</div>
+    {% endif %}
+  </div>
+  {% endfor %}
+{% endif %}
+
+<script>
+  document.getElementById('sql-input').addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      this.form.submit();
+    }
+  });
+</script>
+{% endblock %}
