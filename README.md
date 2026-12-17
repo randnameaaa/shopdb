@@ -227,6 +227,7 @@ python scripts/sync_product_embeddings.py --all
 | [`docs/验收/验收SQL.sql`](docs/验收/验收SQL.sql) | 现场要跑的 SQL：条件/多表/聚合/向量/事务/约束 |
 | [`docs/验收/ER图.png`](docs/验收/ER图.png) | ER 图（8 张表、主外键、向量列） |
 | [`docs/验收/测试用例.md`](docs/验收/测试用例.md) | 38 条测试用例及结果 |
+| [`docs/验收/核心代码导览.md`](docs/验收/核心代码导览.md) | 核心代码路径、行号与功能，5 分钟走查顺序 |
 
 快速体验：`http://120.53.12.233:8000`
 
